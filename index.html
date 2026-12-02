@@ -1193,7 +1193,31 @@
     font-size:10px!important;
   }
 }
-
+/* Player layout V5 */
+#videoModal .modal-card {
+    flex: none !important;
+}
+#videoModal .modal-video {
+    display: block !important;
+    position: relative !important;
+    padding: 0 !important;
+    aspect-ratio: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    flex: none !important;
+    overflow: hidden;
+}
+#videoModal .modal-video iframe,
+#videoModal .modal-video video {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    border: 0;
+    max-height: none !important;
+}
+#videoModal .modal-bottom {
+    flex: none !important;
+}
 </style>
 </head>
 <body>
@@ -1253,7 +1277,62 @@ const VIDEO_SOURCES={};
 function fillRealVideoDurations(){}
 
 const modal=document.getElementById('videoModal'), player=document.getElementById('player'), kinescopePlayer=document.getElementById('kinescopePlayer'), placeholder=document.getElementById('placeholder'), modalTitle=document.getElementById('modalTitle');
-function openVideo(title,src=''){modalTitle.textContent=title;modal.classList.add('open');document.body.style.overflow='hidden';const embed=KINESCOPE_EMBEDS[title];player.pause();player.removeAttribute('src');player.load();player.style.display='none';kinescopePlayer.removeAttribute('src');kinescopePlayer.style.display='none';if(embed){kinescopePlayer.src=embed;kinescopePlayer.style.display='block';placeholder.style.display='none'}else if(src){player.src=src;player.style.display='block';placeholder.style.display='none';player.play().catch(()=>{})}else{placeholder.style.display='block'}}
+function sizeVideoModal(){
+  if(!modal.classList.contains('open')) return;
+  const card=modal.querySelector('.modal-card');
+  const area=modal.querySelector('.modal-video');
+  const bottom=modal.querySelector('.modal-bottom');
+  const vw=modal.clientWidth;
+  const vh=modal.clientHeight;
+  const style=getComputedStyle(modal);
+  const px=parseFloat(style.paddingLeft)+parseFloat(style.paddingRight);
+  const py=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
+  const landscape=vw<=950 && vh<=600 && vw>vh;
+  const limit=Math.min(landscape?820:1000,vw-px-2,vw*(landscape?0.82:0.94)-2);
+  let w=Math.max(1,Math.floor(limit));
+  for(let i=0;i<3;i++){
+    card.style.setProperty('width',(w+2)+'px','important');
+    w=Math.max(1,Math.min(w,Math.floor((vh-py-bottom.offsetHeight-2)*16/9)));
+  }
+  card.style.setProperty('width',(w+2)+'px','important');
+  const h=Math.round(w*9/16);
+  for(const el of [area,kinescopePlayer,player]){
+    el.style.setProperty('width',w+'px','important');
+    el.style.setProperty('height',h+'px','important');
+  }
+}
+
+window.addEventListener('resize',sizeVideoModal);
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',sizeVideoModal);
+}
+
+function openVideo(title,src=''){
+  modalTitle.textContent=title;
+  modal.classList.add('open');
+  document.body.style.overflow='hidden';
+  sizeVideoModal();
+  requestAnimationFrame(sizeVideoModal);
+  const embed=KINESCOPE_EMBEDS[title];
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  player.style.display='none';
+  kinescopePlayer.removeAttribute('src');
+  kinescopePlayer.style.display='none';
+  if(embed){
+    kinescopePlayer.src=embed;
+    kinescopePlayer.style.display='block';
+    placeholder.style.display='none';
+  }else if(src){
+    player.src=src;
+    player.style.display='block';
+    placeholder.style.display='none';
+    player.play().catch(()=>{});
+  }else{
+    placeholder.style.display='block';
+  }
+}
 function closeVideo(){player.pause();player.removeAttribute('src');player.load();kinescopePlayer.removeAttribute('src');kinescopePlayer.style.display='none';modal.classList.remove('open');document.body.style.overflow=''}
 document.getElementById('welcomeBtn').addEventListener('click',()=>openVideo('Приветственное видео'));
 ['mustBtn','mustCenter'].forEach(id=>document.getElementById(id).addEventListener('click',()=>openVideo('Обязательно к просмотру')));
